@@ -1,0 +1,9 @@
+Metric,Value
+Total Customers,4317
+Total Original Features,6
+Total Engineered Features,11
+Training Records,3453
+Testing Records,864
+Training Percentage,80%
+Testing Percentage,20%
+Random State,42

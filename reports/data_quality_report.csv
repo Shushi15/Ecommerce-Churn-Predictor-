@@ -1,0 +1,8 @@
+Metric,Count
+Total Transactions,1067371
+Duplicate Records,12133
+Cancelled Invoices,19494
+Negative Quantities,22950
+Zero Prices,6202
+Negative Prices,5
+Missing Customer IDs,243007

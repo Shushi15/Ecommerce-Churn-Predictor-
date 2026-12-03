@@ -1,0 +1,9 @@
+Metric,Value
+Observation Start,2010-09-10 00:00:00
+Observation End,2011-09-10 00:00:00
+Prediction Start,2011-09-10 00:00:00
+Prediction End,2011-12-09 12:50:00
+Total Customers,4317
+Churned Customers,2129
+Active Customers,2188
+Churn Rate Percentage,49.32

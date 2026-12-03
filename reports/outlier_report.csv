@@ -1,0 +1,7 @@
+Feature,Lower_Bound,Upper_Bound,Outlier_Count
+Recency_Days,-316.5,623.5,0
+Frequency,-3.5,8.5,437
+Monetary,-1586.565,3455.3950000000004,447
+Total_Quantity,-990.5,2061.5,432
+Unique_Products,-71.0,161.0,310
+Average_Order_Value,-197.06699999999998,806.845,292

@@ -1,0 +1,13 @@
+Metric,Count
+Original Transactions,1067371
+Duplicates Including Source Sheet,12133
+Duplicates Excluding Source Sheet,34335
+Cross-Worksheet Duplicate Groups,22202
+Duplicate Transactions Removed,34335
+Transactions After Deduplication,1033036
+Cancelled Transactions,19104
+Non-Cancelled Return Transactions,3393
+Missing Customer ID Records,235151
+Invalid Price Records,6019
+Valid Customer Purchase Records,779425
+Unique Customers in Valid Purchases,5878

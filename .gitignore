@@ -1,0 +1,13 @@
+﻿.venv/
+**/.venv/
+__pycache__/
+*.py[cod]
+.env
+.streamlit/secrets.toml
+*.log
+.DS_Store
+ECommerce-Churn-Predictor/
+data/processed/cleaned_transactions.csv
+data/processed/valid_customer_transactions.csv
+data/processed/missing_customer_transactions.csv
+data/raw/online+retail+ii (2).zip
