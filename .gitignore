@@ -11,3 +11,5 @@ data/processed/cleaned_transactions.csv
 data/processed/valid_customer_transactions.csv
 data/processed/missing_customer_transactions.csv
 data/raw/online+retail+ii (2).zip
+
+data/raw/.~lock.*
