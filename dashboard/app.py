@@ -1,10 +1,11 @@
-﻿import streamlit as st
+﻿import sys, os
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import joblib
 
-from chatbot import get_chatbot_response
 from src.retention_engine import generate_retention_recommendations
 from pathlib import Path
 from matplotlib.patches import Wedge
@@ -2697,33 +2698,33 @@ st.markdown(
 # ============================================================
 if page == "AI Assistant":
     st.title("🤖 AI Assistant - Churn Assistant")
-    st.write("Ask me anything about Churn, RFM and Health Score!")
-    st.markdown("""
-    **You can ask me:**
-    1. What is churn?
-    2. Who are high-risk customers?
-    3. What is health score?
-    4. What is RFM?
-    5. How to retain customers?
-    6. What offer to give?
-    7. Which model is used?
-    """)
+    st.write("Ask me anything about Churn, RFM and Retention!")
 
-    if "messages" not in st.session_state:
-        st.session_state.messages = []
+    import requests
 
-    for msg in st.session_state.messages:
+    def ask_gemini(question):
+        try:
+            api_key = st.secrets["GEMINI_API_KEY"]
+            url = f"https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash-lite:generateContent?key={api_key}"
+            data = {"contents": [{"parts": [{"text": f"You are a helpful assistant for an E-commerce Customer Churn Dashboard. Answer in simple English. Question: {question}"}]}]}
+            res = requests.post(url, json=data, timeout=30)
+            return res.json()["candidates"][0]["content"]["parts"][0]["text"]
+        except Exception as e:
+         return "Sorry, something went wrong. Please try again."
+    if "chat_history" not in st.session_state:
+        st.session_state.chat_history = []
+
+    for msg in st.session_state.chat_history:
         with st.chat_message(msg["role"]):
-            st.write(msg["content"])
+            st.write(msg["text"])
 
-    q = st.chat_input("Type your question here...")
-
+    q = st.chat_input("Ask anything...")
     if q:
-        st.session_state.messages.append({"role": "user", "content": q})
+        st.session_state.chat_history.append({"role": "user", "text": q})
         with st.chat_message("user"):
             st.write(q)
-
-        ans = get_chatbot_response(q)
-        st.session_state.messages.append({"role": "assistant", "content": ans})
         with st.chat_message("assistant"):
-            st.write(ans)
+            with st.spinner("Thinking..."):
+                ans = ask_gemini(q)
+                st.write(ans)
+                st.session_state.chat_history.append({"role": "assistant", "text": ans})
