@@ -2697,10 +2697,9 @@ st.markdown(
 # ============================================================
 if page == "AI Assistant":
     st.title("🤖 AI Assistant - Churn Assistant")
-    st.write("Mujhse Churn, RFM, Health Score ke baare me kuch bhi pucho!")
-
+    st.write("Ask me anything about Churn, RFM and Health Score!")
     st.markdown("""
-    **Aap ye puch sakte ho:**
+    **You can ask me:**
     1. What is churn?
     2. Who are high-risk customers?
     3. What is health score?
@@ -2717,7 +2716,7 @@ if page == "AI Assistant":
         with st.chat_message(msg["role"]):
             st.write(msg["content"])
 
-    q = st.chat_input("Apna question likho...")
+    q = st.chat_input("Type your question here...")
 
     if q:
         st.session_state.messages.append({"role": "user", "content": q})

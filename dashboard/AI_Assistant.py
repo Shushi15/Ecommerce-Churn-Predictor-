@@ -6,9 +6,9 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from chatbot import get_chatbot_response
 
 st.title("🤖 AI Assistant - Churn Assistant")
-st.write("Mujhse Churn, RFM, Health Score ke baare me kuch bhi pucho!")
+st.write("Ask me anything about Churn, RFM and Health Score!")
 
-st.markdown("**Aap ye puch sakte ho:**")
+st.markdown("**You can ask me:**")
 st.markdown("""
 1. What is churn?
 2. Who are high-risk customers?
@@ -26,7 +26,7 @@ for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.write(msg["content"])
 
-q = st.chat_input("Apna question likho...")
+q = st.chat_input("Type your question here...")
 
 if q:
     st.session_state.messages.append({"role": "user", "content": q})
