@@ -1,5 +1,4 @@
-
-import streamlit as st
+﻿import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -22,7 +21,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-
 # ============================================================
 # 2. PROJECT PATHS
 # ============================================================
@@ -32,7 +30,6 @@ DATA_DIR = BASE_DIR / "data" / "processed"
 MODEL_DIR = BASE_DIR / "models"
 REPORT_DIR = BASE_DIR / "reports"
 FIGURE_DIR = REPORT_DIR / "figures"
-
 
 # ============================================================
 # 3. ENTERPRISE THEME
@@ -331,7 +328,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-
 # ============================================================
 # 4. CACHED DATA AND MODEL LOADING
 # ============================================================
@@ -341,11 +337,9 @@ def load_data():
     churn = pd.read_csv(DATA_DIR / "churn_dataset.csv")
     rfm = pd.read_csv(DATA_DIR / "customer_rfm.csv")
     temporal_test = pd.read_csv(DATA_DIR / "temporal_test_dataset.csv")
-
     temporal_predictions = pd.read_csv(
         REPORT_DIR / "temporal_test_predictions.csv"
     )
-
     temporal_results = pd.read_csv(
         REPORT_DIR / "temporal_validation_results.csv"
     )
@@ -393,7 +387,6 @@ except Exception as error:
 # ============================================================
 # 5. SHARED HELPERS
 # ============================================================
-
 def explain_logistic_prediction(model, features):
     """
     Explain a binary Logistic Regression prediction using
@@ -405,18 +398,18 @@ def explain_logistic_prediction(model, features):
     classifier = model.steps[-1][1]
 
     if not hasattr(classifier, "coef_"):
-        raise ValueError(
-            "The final model does not expose Logistic Regression coefficients."
-        )
+        raise ValueError("The final model does not expose Logistic Regression coefficients.")
 
     classes = getattr(classifier, "classes_", np.array([0, 1]))
 
     if 1 not in classes:
         raise ValueError("The model does not contain the churn class (1).")
 
+    # Transform the customer using the pipeline's fitted preprocessing.
     transformed = model[:-1].transform(features)
     transformed = np.asarray(transformed, dtype=float)
 
+    # For binary Logistic Regression, coef_[0] represents classes_[1].
     coefficients = np.asarray(classifier.coef_[0], dtype=float)
 
     if transformed.shape[1] != len(coefficients):
@@ -449,7 +442,6 @@ def explain_logistic_prediction(model, features):
     ).reset_index(drop=True)
 
     return explanation
-
 
 def prepare_customer_features(data):
     feature_columns = [
@@ -581,7 +573,6 @@ def render_bar_chart(
             color=color,
             height=.62,
         )
-
         ax.invert_yaxis()
         ax.set_xlabel("Customers", color="#a9bad0")
 
@@ -594,7 +585,6 @@ def render_bar_chart(
                 color="#dce8f7",
                 fontsize=8,
             )
-
     else:
         bars = ax.bar(
             labels,
@@ -602,7 +592,6 @@ def render_bar_chart(
             color=color,
             width=.58,
         )
-
         ax.set_ylabel("Customers", color="#a9bad0")
         ax.tick_params(axis="x", rotation=20)
 
@@ -692,6 +681,7 @@ def render_probability_gauge(probability):
 
     ax.set_facecolor("#17243a")
 
+    # Background semicircle.
     ax.add_patch(
         Wedge(
             (0, 0),
@@ -704,6 +694,7 @@ def render_probability_gauge(probability):
         )
     )
 
+    # Probability-filled semicircle.
     if probability > 0:
         ax.add_patch(
             Wedge(
@@ -717,6 +708,7 @@ def render_probability_gauge(probability):
             )
         )
 
+    # Text is positioned in ordinary Cartesian coordinates.
     ax.text(
         0,
         -.10,
@@ -747,9 +739,7 @@ def render_probability_gauge(probability):
     fig.tight_layout(pad=.4)
     st.pyplot(fig, use_container_width=True)
     plt.close(fig)
-
-
-# ============================================================
+    # ============================================================
 # 6. SIDEBAR NAVIGATION AND PROJECT STATUS
 # ============================================================
 
@@ -770,17 +760,18 @@ with st.sidebar:
     st.divider()
 
     page = st.radio(
-        "WORKSPACE",
-        [
-            "Dashboard Overview",
-            "Customer Analytics",
-            "Churn Prediction",
-            "Customer Comparison",
-            "Model Performance",
-            "SHAP Explainability",
-        ],
-        label_visibility="visible",
-    )
+    "WORKSPACE",
+    [
+        "Dashboard Overview",
+        "Customer Analytics",
+        "Churn Prediction",
+        "Customer Comparison",
+        "Model Performance",
+        "SHAP Explainability",
+        "Revenue at Risk",
+    ],
+    label_visibility="visible",
+)
 
     st.divider()
     st.markdown("#### PROJECT SNAPSHOT")
@@ -842,6 +833,49 @@ average_spending = (
     if total_customers else 0.0
 )
 
+
+# ============================================================
+# REVENUE AT RISK CALCULATIONS
+# ============================================================
+
+risk_df = temporal_predictions_df.merge(
+    churn_df[["Customer ID", "Monetary"]],
+    on="Customer ID",
+    how="left"
+)
+
+risk_df = risk_df.dropna(
+    subset=["Monetary", "Churn_Probability"]
+).copy()
+
+risk_df["Revenue_At_Risk"] = (
+    risk_df["Monetary"] * risk_df["Churn_Probability"]
+)
+
+def assign_risk(probability):
+    if probability >= 0.70:
+        return "High Risk"
+    elif probability >= 0.40:
+        return "Medium Risk"
+    else:
+        return "Low Risk"
+
+risk_df["Risk_Category"] = (
+    risk_df["Churn_Probability"].apply(assign_risk)
+)
+
+total_revenue_at_risk = risk_df["Revenue_At_Risk"].sum()
+
+high_risk_customers = risk_df[
+    risk_df["Risk_Category"] == "High Risk"
+]
+
+high_risk_count = len(high_risk_customers)
+
+average_churn_probability = (
+    risk_df["Churn_Probability"].mean() * 100
+    if not risk_df.empty else 0
+)
 
 # ============================================================
 # 8. DASHBOARD OVERVIEW
@@ -1156,9 +1190,7 @@ elif page == "Customer Analytics":
             file_name="churnguard_customer_analytics.csv",
             mime="text/csv",
         )
-
-
-# ============================================================
+        # ============================================================
 # 10. CHURN PREDICTION
 # ============================================================
 
@@ -1371,8 +1403,7 @@ elif page == "Churn Prediction":
             "not calibrated business thresholds. Model probabilities "
             "are not guarantees of future behaviour."
         )
-
-        # MODEL-BASED CUSTOMER PREDICTION EXPLANATION
+                # MODEL-BASED CUSTOMER PREDICTION EXPLANATION
 
         section_title(
             "Why did the model make this prediction?",
@@ -1509,6 +1540,7 @@ elif page == "Churn Prediction":
                 unsafe_allow_html=True
             )
 
+
     elif result:
         st.info(
             "A prediction for another customer is available. "
@@ -1520,7 +1552,6 @@ elif page == "Churn Prediction":
             "Choose a customer and select Run churn risk prediction "
             "to view the model result."
         )
-
 
 # ============================================================
 # 11. CUSTOMER COMPARISON
@@ -2023,8 +2054,6 @@ elif page == "Model Performance":
         "Logistic Regression model; it does not claim a Random Forest comparison."
     )
 
-
-# ============================================================
 # 13. SHAP EXPLAINABILITY
 # ============================================================
 
@@ -2512,7 +2541,144 @@ elif page == "SHAP Explainability":
 
 
 # ============================================================
-# 14. FOOTER
+elif page == "Revenue at Risk":
+
+    hero(
+        "BUSINESS INTELLIGENCE / REVENUE PROTECTION",
+        "Revenue at Risk Analysis",
+        "Identify customers whose spending is associated with predicted churn risk.",
+        "REVENUE ANALYSIS",
+    )
+
+    section_title(
+        "Revenue risk overview",
+        "Risk-weighted historical customer spending",
+    )
+
+    c1, c2, c3, c4 = st.columns(4, gap="medium")
+
+    metric_card(
+        c1,
+        "Revenue at risk",
+        f"£{total_revenue_at_risk:,.2f}",
+        "£",
+        "Probability-weighted historical spending",
+    )
+
+    metric_card(
+        c2,
+        "High-risk customers",
+        f"{high_risk_count:,}",
+        "⚠",
+        "Churn probability ≥ 70%",
+    )
+
+    metric_card(
+        c3,
+        "Average churn probability",
+        f"{average_churn_probability:.2f}%",
+        "↗",
+        "Average predicted churn probability",
+    )
+
+    metric_card(
+        c4,
+        "Customers analysed",
+        f"{len(risk_df):,}",
+        "👥",
+        "Customers with available predictions",
+    )
+
+    st.write("")
+
+    section_title(
+        "Revenue risk by customer category",
+        "Compare customer spending across risk categories",
+    )
+
+    category_summary = (
+        risk_df.groupby("Risk_Category")
+        .agg(
+            Customer_Count=("Customer ID", "count"),
+            Historical_Revenue=("Monetary", "sum"),
+            Revenue_At_Risk=("Revenue_At_Risk", "sum"),
+        )
+        .reindex(["High Risk", "Medium Risk", "Low Risk"])
+        .fillna(0)
+        .reset_index()
+    )
+
+    chart_col, table_col = st.columns([1.2, 1])
+
+    with chart_col:
+        st.markdown("#### Revenue at risk distribution")
+        st.bar_chart(
+            category_summary.set_index("Risk_Category")[
+                "Revenue_At_Risk"
+            ]
+        )
+
+    with table_col:
+        st.markdown("#### Category breakdown")
+        st.dataframe(
+            category_summary.style.format({
+                "Customer_Count": "{:,.0f}",
+                "Historical_Revenue": "£{:,.2f}",
+                "Revenue_At_Risk": "£{:,.2f}",
+            }),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+    st.write("")
+
+    section_title(
+        "High-risk customer list",
+        "Prioritize customers with high churn probability",
+    )
+
+    display_columns = [
+        "Customer ID",
+        "Monetary",
+        "Churn_Probability",
+        "Revenue_At_Risk",
+        "Risk_Category",
+    ]
+
+    display_df = risk_df.sort_values(
+        "Churn_Probability",
+        ascending=False,
+    ).copy()
+
+    display_df["Churn_Probability"] *= 100
+
+    st.dataframe(
+        display_df[display_columns].style.format({
+            "Monetary": "£{:,.2f}",
+            "Churn_Probability": "{:.2f}%",
+            "Revenue_At_Risk": "£{:,.2f}",
+        }),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    section_title(
+        "Download revenue risk report",
+        "Export your customer-level analysis",
+    )
+
+    csv_data = risk_df.to_csv(index=False).encode("utf-8")
+
+    st.download_button(
+        label="Download Revenue at Risk Report",
+        data=csv_data,
+        file_name="revenue_at_risk_report.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )
+
+    # ============================================================
+# 12. FOOTER
 # ============================================================
 
 st.markdown(
