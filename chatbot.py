@@ -1,53 +1,21 @@
-# chatbot.py - Simple Rule-based Chatbot for AI Part
-# For E-Commerce Customer Churn Predictor
+def get_chatbot_response(user_input):
+    q = user_input.lower()
 
-import pandas as pd
-
-def get_chatbot_response(user_input, df=None):
-    msg = user_input.lower().strip()
-
-    # Greetings
-    if any(word in msg for word in ["hi", "hello", "hey"]):
-        return "Hi! I am Churn Assistant. Ask me about churn, high-risk customers, or health score."
-
-    # What is churn
-    if "churn" in msg and "what" in msg:
-        return "Churn means customer stops buying from us. If a customer has not purchased for a long time, we mark them as churned."
-
-    # High risk customers
-    if "high risk" in msg or "risky" in msg:
-        if df is not None and 'Churn' in df.columns:
-            high_risk = df[df['Churn'] == 1].shape[0]
-            return f"Currently there are {high_risk} high-risk / churned customers in the dataset. Check the Watchlist tab for their list."
-        return "High-risk customers are those with high Recency (not purchased for long), low Frequency and low Monetary value."
-
-    # Health score
-    if "health" in msg or "score" in msg:
-        return "Health Score is 0-100. 80+ = Healthy, 50-80 = At Risk, Below 50 = High Risk. It is calculated using RFM - Recency, Frequency, Monetary."
-
-    # RFM
-    if "rfm" in msg:
-        return "RFM = Recency (last purchase kitne din pehle), Frequency (kitni baar kharida), Monetary (kitna paisa kharcha kiya)."
-
-    # Model
-    if "model" in msg or "accuracy" in msg or "random forest" in msg:
-        return "We use Random Forest Classifier for churn prediction. It uses RFM features to predict if a customer will churn or not."
-
-    # Revenue at risk
-    if "revenue" in msg:
-        return "Revenue at Risk = High-risk customers ka total Monetary value. Ye batata hai kitna paisa hum lose kar sakte hai."
-
-    # How to retain
-    if "retain" in msg or "save" in msg or "reduce" in msg:
-        return "To retain customers: Give discount to high-risk customers, send reminder emails, and give personalized offers."
-
-    # Bye
-    if "bye" in msg or "thank" in msg:
-        return "Welcome! All the best for your review"
-
-    return "Sorry, I didn't understand. Try asking: What is churn? Who are high-risk customers? What is health score?"
-
-# For testing
-if __name__ == "__main__":
-    print(get_chatbot_response("What is churn?"))
-    print(get_chatbot_response("Who are high risk customers?"))
+    if "1" in q or "churn" in q:
+        return "Churn means customer stops buying from us. If a customer has not purchased for a long time, they are churned."
+    elif "2" in q or "high" in q or "risk" in q:
+        return "High-risk customers are those with low Recency, low Frequency and low Monetary value. They need offers and follow-up."
+    elif "3" in q or "health" in q:
+        return "Health Score is 0 to 100. High score means customer is active and loyal, low score means customer may leave soon."
+    elif "4" in q or "rfm" in q:
+        return "RFM means Recency, Frequency, Monetary. Recency = last purchase kab hua, Frequency = kitni baar kharida, Monetary = kitna paisa kharcha kiya."
+    elif "5" in q or "retain" in q:
+        return "To retain customers, give them discount, personal offer, reminder message and good service before they leave."
+    elif "6" in q or "offer" in q or "discount" in q:
+        return "For high-risk customers, give 10-20% discount, free delivery or personalised offer to bring them back."
+    elif "7" in q or "model" in q or "predict" in q:
+        return "We use Random Forest model. It learns from past customer data and predicts who will churn in future."
+    elif "hello" in q or "hi" in q:
+        return "Hi! I am Churn Assistant. Please choose a number from the menu - 1 to 7."
+    else:
+        return "Sorry, please choose a number from the menu - 1 to 7. For example, type 1 for Churn."
