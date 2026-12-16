@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -21,6 +22,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+
 # ============================================================
 # 2. PROJECT PATHS
 # ============================================================
@@ -29,6 +31,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data" / "processed"
 MODEL_DIR = BASE_DIR / "models"
 REPORT_DIR = BASE_DIR / "reports"
+FIGURE_DIR = REPORT_DIR / "figures"
+
 
 # ============================================================
 # 3. ENTERPRISE THEME
@@ -327,6 +331,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
 # ============================================================
 # 4. CACHED DATA AND MODEL LOADING
 # ============================================================
@@ -336,9 +341,11 @@ def load_data():
     churn = pd.read_csv(DATA_DIR / "churn_dataset.csv")
     rfm = pd.read_csv(DATA_DIR / "customer_rfm.csv")
     temporal_test = pd.read_csv(DATA_DIR / "temporal_test_dataset.csv")
+
     temporal_predictions = pd.read_csv(
         REPORT_DIR / "temporal_test_predictions.csv"
     )
+
     temporal_results = pd.read_csv(
         REPORT_DIR / "temporal_validation_results.csv"
     )
@@ -386,6 +393,7 @@ except Exception as error:
 # ============================================================
 # 5. SHARED HELPERS
 # ============================================================
+
 def explain_logistic_prediction(model, features):
     """
     Explain a binary Logistic Regression prediction using
@@ -397,18 +405,18 @@ def explain_logistic_prediction(model, features):
     classifier = model.steps[-1][1]
 
     if not hasattr(classifier, "coef_"):
-        raise ValueError("The final model does not expose Logistic Regression coefficients.")
+        raise ValueError(
+            "The final model does not expose Logistic Regression coefficients."
+        )
 
     classes = getattr(classifier, "classes_", np.array([0, 1]))
 
     if 1 not in classes:
         raise ValueError("The model does not contain the churn class (1).")
 
-    # Transform the customer using the pipeline's fitted preprocessing.
     transformed = model[:-1].transform(features)
     transformed = np.asarray(transformed, dtype=float)
 
-    # For binary Logistic Regression, coef_[0] represents classes_[1].
     coefficients = np.asarray(classifier.coef_[0], dtype=float)
 
     if transformed.shape[1] != len(coefficients):
@@ -441,6 +449,7 @@ def explain_logistic_prediction(model, features):
     ).reset_index(drop=True)
 
     return explanation
+
 
 def prepare_customer_features(data):
     feature_columns = [
@@ -572,6 +581,7 @@ def render_bar_chart(
             color=color,
             height=.62,
         )
+
         ax.invert_yaxis()
         ax.set_xlabel("Customers", color="#a9bad0")
 
@@ -584,6 +594,7 @@ def render_bar_chart(
                 color="#dce8f7",
                 fontsize=8,
             )
+
     else:
         bars = ax.bar(
             labels,
@@ -591,6 +602,7 @@ def render_bar_chart(
             color=color,
             width=.58,
         )
+
         ax.set_ylabel("Customers", color="#a9bad0")
         ax.tick_params(axis="x", rotation=20)
 
@@ -680,7 +692,6 @@ def render_probability_gauge(probability):
 
     ax.set_facecolor("#17243a")
 
-    # Background semicircle.
     ax.add_patch(
         Wedge(
             (0, 0),
@@ -693,7 +704,6 @@ def render_probability_gauge(probability):
         )
     )
 
-    # Probability-filled semicircle.
     if probability > 0:
         ax.add_patch(
             Wedge(
@@ -707,7 +717,6 @@ def render_probability_gauge(probability):
             )
         )
 
-    # Text is positioned in ordinary Cartesian coordinates.
     ax.text(
         0,
         -.10,
@@ -738,7 +747,9 @@ def render_probability_gauge(probability):
     fig.tight_layout(pad=.4)
     st.pyplot(fig, use_container_width=True)
     plt.close(fig)
-    # ============================================================
+
+
+# ============================================================
 # 6. SIDEBAR NAVIGATION AND PROJECT STATUS
 # ============================================================
 
@@ -761,11 +772,12 @@ with st.sidebar:
     page = st.radio(
         "WORKSPACE",
         [
-     "Dashboard Overview",
-     "Customer Analytics",
-     "Churn Prediction",
-     "Customer Comparison",
-     "Model Performance",
+            "Dashboard Overview",
+            "Customer Analytics",
+            "Churn Prediction",
+            "Customer Comparison",
+            "Model Performance",
+            "SHAP Explainability",
         ],
         label_visibility="visible",
     )
@@ -1144,7 +1156,9 @@ elif page == "Customer Analytics":
             file_name="churnguard_customer_analytics.csv",
             mime="text/csv",
         )
-        # ============================================================
+
+
+# ============================================================
 # 10. CHURN PREDICTION
 # ============================================================
 
@@ -1357,7 +1371,8 @@ elif page == "Churn Prediction":
             "not calibrated business thresholds. Model probabilities "
             "are not guarantees of future behaviour."
         )
-                # MODEL-BASED CUSTOMER PREDICTION EXPLANATION
+
+        # MODEL-BASED CUSTOMER PREDICTION EXPLANATION
 
         section_title(
             "Why did the model make this prediction?",
@@ -1494,7 +1509,6 @@ elif page == "Churn Prediction":
                 unsafe_allow_html=True
             )
 
-
     elif result:
         st.info(
             "A prediction for another customer is available. "
@@ -1506,6 +1520,7 @@ elif page == "Churn Prediction":
             "Choose a customer and select Run churn risk prediction "
             "to view the model result."
         )
+
 
 # ============================================================
 # 11. CUSTOMER COMPARISON
@@ -2007,8 +2022,497 @@ elif page == "Model Performance":
         "This page reports the currently integrated temporal "
         "Logistic Regression model; it does not claim a Random Forest comparison."
     )
-    # ============================================================
-# 12. FOOTER
+
+
+# ============================================================
+# 13. SHAP EXPLAINABILITY
+# ============================================================
+
+elif page == "SHAP Explainability":
+
+    hero(
+        "MODEL INTELLIGENCE / EXPLAINABLE AI",
+        "Understand why customers may churn",
+        "Explore global feature importance and individual customer "
+        "explanations generated using SHAP.",
+        "SHAP EXPLANATIONS",
+    )
+
+    st.markdown(
+        """
+        <div class="callout">
+            <strong>What is SHAP?</strong>
+            <br>
+            SHAP (SHapley Additive exPlanations) helps explain
+            how individual input features influence a model's
+            prediction. It shows which features push a prediction
+            towards or away from the churn class.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    shap_csv_path = REPORT_DIR / "shap_customer_contributions.csv"
+
+    feature_importance_path = (
+        FIGURE_DIR / "shap_feature_importance.png"
+    )
+
+    summary_plot_path = (
+        FIGURE_DIR / "shap_summary_plot.png"
+    )
+
+    customer_explanation_path = (
+        FIGURE_DIR / "shap_customer_explanation.png"
+    )
+
+    shap_feature_columns = [
+        "Recency_Days",
+        "Frequency",
+        "Monetary",
+        "Total_Quantity",
+        "Unique_Products",
+        "Average_Order_Value",
+        "Log_Frequency",
+        "Log_Monetary",
+        "Log_Total_Quantity",
+        "Log_Unique_Products",
+        "Log_Average_Order_Value",
+    ]
+
+    required_shap_files = [
+        shap_csv_path,
+        feature_importance_path,
+        summary_plot_path,
+        customer_explanation_path,
+    ]
+
+    missing_shap_files = [
+        path.name
+        for path in required_shap_files
+        if not path.exists()
+    ]
+
+    if missing_shap_files:
+        st.error(
+            "Some SHAP output files are missing. "
+            "Please check the SHAP generation script."
+        )
+
+        for filename in missing_shap_files:
+            st.write(f"- {filename}")
+
+        st.stop()
+
+    try:
+        shap_df = pd.read_csv(shap_csv_path)
+
+    except Exception as error:
+        st.error(f"Could not read the SHAP contributions CSV: {error}")
+        st.stop()
+
+    required_columns = [
+        "Customer_ID",
+        "Predicted_Churn_Probability",
+    ] + shap_feature_columns
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in shap_df.columns
+    ]
+
+    if missing_columns:
+        st.error(
+            "The SHAP CSV does not contain all expected columns."
+        )
+
+        st.write("Missing columns:")
+
+        for column in missing_columns:
+            st.write(f"- {column}")
+
+        st.stop()
+
+    if shap_df.empty:
+        st.warning("The SHAP contributions CSV contains no customer records.")
+        st.stop()
+
+    # Ensure feature contribution columns are numeric.
+    for column in shap_feature_columns + [
+        "Predicted_Churn_Probability"
+    ]:
+        shap_df[column] = pd.to_numeric(
+            shap_df[column],
+            errors="coerce",
+        )
+
+    shap_df = shap_df.dropna(
+        subset=["Customer_ID", "Predicted_Churn_Probability"]
+        + shap_feature_columns
+    ).copy()
+
+    if shap_df.empty:
+        st.warning(
+            "No valid customer contribution records were found in the SHAP CSV."
+        )
+        st.stop()
+
+    shap_df["Customer_ID"] = shap_df["Customer_ID"].astype(str)
+
+    # --------------------------------------------------------
+    # SHAP SUMMARY METRICS
+    # --------------------------------------------------------
+
+    section_title(
+        "SHAP analysis overview",
+        "Summary of the customers included in the SHAP explanation sample",
+    )
+
+    shap_metric_1, shap_metric_2, shap_metric_3 = st.columns(3)
+
+    metric_card(
+        shap_metric_1,
+        "Customers explained",
+        f"{len(shap_df):,}",
+        "👥",
+        "Customer records included in the SHAP sample",
+    )
+
+    metric_card(
+        shap_metric_2,
+        "Features analysed",
+        f"{len(shap_feature_columns)}",
+        "▦",
+        "Behavioural features used by the model",
+    )
+
+    metric_card(
+        shap_metric_3,
+        "Average predicted churn probability",
+        f"{shap_df['Predicted_Churn_Probability'].mean() * 100:.2f}%",
+        "◎",
+        "Average probability across explained customers",
+    )
+
+    st.write("")
+
+    # --------------------------------------------------------
+    # GLOBAL FEATURE IMPORTANCE
+    # --------------------------------------------------------
+
+    section_title(
+        "1. Global SHAP feature importance",
+        "Shows which features have the greatest overall influence "
+        "on the model across the explained customer sample.",
+    )
+
+    st.image(
+        str(feature_importance_path),
+        use_container_width=True,
+        caption="SHAP global feature importance",
+    )
+
+    st.markdown(
+        """
+        <div class="callout">
+            <strong>How to interpret this chart:</strong>
+            Features with higher SHAP importance have a greater
+            overall influence on the model's predictions across
+            the customers being explained. Importance indicates
+            influence, not whether a feature always increases
+            or decreases churn.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.write("")
+
+    # --------------------------------------------------------
+    # SHAP SUMMARY PLOT
+    # --------------------------------------------------------
+
+    section_title(
+        "2. SHAP summary plot",
+        "Shows how feature values influence predictions across "
+        "the explained customer sample.",
+    )
+
+    st.image(
+        str(summary_plot_path),
+        use_container_width=True,
+        caption="SHAP summary plot for the explained customer sample",
+    )
+
+    st.markdown(
+        """
+        <div class="callout">
+            <strong>How to interpret this chart:</strong>
+            Each point represents a feature value for a customer.
+            SHAP values to the right indicate a contribution towards
+            the churn class, while values to the left indicate a
+            contribution away from the churn class. The colour
+            represents the feature value.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.write("")
+
+    # --------------------------------------------------------
+    # INDIVIDUAL CUSTOMER SHAP EXPLANATION
+    # --------------------------------------------------------
+
+    section_title(
+        "3. Individual customer explanation",
+        "Select a customer to inspect the contribution of each "
+        "feature to their model prediction.",
+    )
+
+    selected_shap_customer = st.selectbox(
+        "Select customer ID",
+        shap_df["Customer_ID"].tolist(),
+        key="shap_customer_selector",
+    )
+
+    selected_customer_shap = shap_df[
+        shap_df["Customer_ID"] == selected_shap_customer
+    ].iloc[0]
+
+    selected_probability = float(
+        selected_customer_shap["Predicted_Churn_Probability"]
+    )
+
+    probability_col, risk_col = st.columns(2, gap="large")
+
+    with probability_col:
+        st.metric(
+            "Predicted churn probability",
+            f"{selected_probability * 100:.2f}%",
+        )
+
+    with risk_col:
+        if selected_probability >= 0.70:
+            st.metric("Illustrative risk category", "High risk")
+        elif selected_probability >= 0.40:
+            st.metric("Illustrative risk category", "Medium risk")
+        else:
+            st.metric("Illustrative risk category", "Low risk")
+
+    st.caption(
+        f"SHAP explanation for customer ID: {selected_shap_customer}"
+    )
+
+    # Read the selected customer's feature contribution values.
+    customer_contributions = pd.DataFrame({
+        "Feature": shap_feature_columns,
+        "SHAP Value": [
+            float(selected_customer_shap[column])
+            for column in shap_feature_columns
+        ],
+    })
+
+    customer_contributions["Absolute SHAP Value"] = (
+        customer_contributions["SHAP Value"].abs()
+    )
+
+    customer_contributions = customer_contributions.sort_values(
+        "Absolute SHAP Value",
+        ascending=True,
+    )
+
+    # Positive contributions push towards churn.
+    # Negative contributions push away from churn.
+    contribution_colors = [
+        "#fb7185" if value > 0 else "#38bdf8"
+        for value in customer_contributions["SHAP Value"]
+    ]
+
+    fig, ax = plt.subplots(
+        figsize=(10, 6),
+        facecolor="#121d30",
+    )
+
+    ax.set_facecolor("#121d30")
+
+    bars = ax.barh(
+        customer_contributions["Feature"].str.replace(
+            "_", " ", regex=False
+        ),
+        customer_contributions["SHAP Value"],
+        color=contribution_colors,
+        height=.65,
+    )
+
+    ax.axvline(
+        0,
+        color="#edf4ff",
+        linewidth=1,
+        alpha=.8,
+    )
+
+    ax.set_title(
+        f"SHAP contributions for customer {selected_shap_customer}",
+        color="#edf4ff",
+        fontsize=13,
+        fontweight="bold",
+        pad=15,
+    )
+
+    ax.set_xlabel(
+        "SHAP value",
+        color="#a9bad0",
+    )
+
+    ax.tick_params(
+        axis="x",
+        colors="#a9bad0",
+        labelsize=9,
+    )
+
+    ax.tick_params(
+        axis="y",
+        colors="#c5d3e5",
+        labelsize=9,
+    )
+
+    for spine in ax.spines.values():
+        spine.set_color("#2a3d59")
+
+    ax.grid(
+        axis="x",
+        color="#2a3d59",
+        alpha=.65,
+        linewidth=.7,
+    )
+
+    ax.set_axisbelow(True)
+
+    for bar, value in zip(
+        bars,
+        customer_contributions["SHAP Value"],
+    ):
+        if value >= 0:
+            ax.text(
+                value,
+                bar.get_y() + bar.get_height() / 2,
+                f"  {value:.3f}",
+                va="center",
+                ha="left",
+                color="#edf4ff",
+                fontsize=8,
+            )
+        else:
+            ax.text(
+                value,
+                bar.get_y() + bar.get_height() / 2,
+                f"{value:.3f}  ",
+                va="center",
+                ha="right",
+                color="#edf4ff",
+                fontsize=8,
+            )
+
+    fig.tight_layout()
+
+    st.pyplot(fig, use_container_width=True)
+
+    plt.close(fig)
+
+    st.markdown(
+        """
+        <div class="callout">
+            <strong>Contribution colours:</strong>
+            <br>
+            <span style="color:#fb7185;">■ Pink</span>
+            &nbsp; Positive SHAP value — pushes the model output
+            towards churn.
+            <br>
+            <span style="color:#38bdf8;">■ Blue</span>
+            &nbsp; Negative SHAP value — pushes the model output
+            away from churn.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.write("")
+
+    with st.expander("View selected customer's SHAP values"):
+        display_shap_values = customer_contributions[
+            ["Feature", "SHAP Value"]
+        ].copy()
+
+        display_shap_values["SHAP Value"] = (
+            display_shap_values["SHAP Value"].map(
+                lambda value: f"{value:+.6f}"
+            )
+        )
+
+        st.dataframe(
+            display_shap_values.sort_values(
+                "Feature"
+            ),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+    # --------------------------------------------------------
+    # SAVED WATERFALL EXPLANATION
+    # --------------------------------------------------------
+
+    st.write("")
+
+    section_title(
+        "4. Example SHAP waterfall explanation",
+        "A saved example showing how individual feature contributions "
+        "combine for one customer.",
+    )
+
+    with st.expander("View saved SHAP waterfall plot"):
+
+        st.image(
+            str(customer_explanation_path),
+            use_container_width=True,
+            caption=(
+                "Saved waterfall explanation for the first customer "
+                "in the original SHAP sample. This is a static example, "
+                "not the currently selected customer."
+            ),
+        )
+
+        st.caption(
+            "The individual customer bar chart above changes when "
+            "you select a different customer. This saved waterfall "
+            "image remains the original first-customer example."
+        )
+
+    # --------------------------------------------------------
+    # SHAP EXPLANATION SUMMARY
+    # --------------------------------------------------------
+
+    st.write("")
+
+    st.markdown(
+        """
+        <div class="callout">
+            <strong>Important interpretation note:</strong>
+            SHAP explains how the trained model uses the input
+            features to produce predictions. These explanations
+            describe model behaviour and feature contributions.
+            They do not prove that a feature causes a customer
+            to churn. Predicted probabilities are not guarantees
+            of future customer behaviour.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+# ============================================================
+# 14. FOOTER
 # ============================================================
 
 st.markdown(
